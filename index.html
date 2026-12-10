@@ -132,8 +132,11 @@ const dRoute=p=>S.route.length<2?Infinity:Math.min(...S.route.slice(1).map((q,i)
 /* mapa */
 const map=L.map('map',{zoomControl:false,attributionControl:false}).setView(S.parked||S.route[0]||[19.7137,-98.9697],15);
 L.control.attribution({position:'topright',prefix:false}).addTo(map);
-const tiles=L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'© OpenStreetMap © CARTO'}).addTo(map);
-let te=0;tiles.on('tileerror',()=>{if(++te===4){tiles.setUrl('https://tile.openstreetmap.org/{z}/{x}/{y}.png');document.documentElement.classList.add('inv');toast('Cambiando de proveedor de mapa…',true)}});
+document.documentElement.classList.add('inv');
+const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+let te=0;tiles.on('tileerror',()=>{if(++te===4){document.documentElement.classList.remove('inv');
+  tiles.options.maxNativeZoom=16;map.attributionControl.addAttribution('© Esri');
+  tiles.setUrl('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}');toast('Cambiando de proveedor de mapa…',true)}});
 const moto=L.circleMarker([0,0],{radius:9,color:'#fff',weight:3,fillColor:'#0a84ff',fillOpacity:1});
 const parkC=L.circle([0,0],{color:'#ff9f0a',fillOpacity:.14,weight:2});
 const routeL=L.polyline([],{color:'#0a84ff',weight:5,opacity:.95,lineCap:'round'}).addTo(map);
