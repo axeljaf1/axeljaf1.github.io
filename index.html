@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="lex">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<title>lex</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--tx:#fff;--mut:#8e8e93;--ok:#30d158;--bad:#ff453a;--warn:#ff9f0a;--blue:#0a84ff;--glass:rgba(28,28,30,.72);--br:rgba(255,255,255,.1);--fill:rgba(255,255,255,.1)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:#000;color:var(--tx);font:15px/1.4 -apple-system,"SF Pro Text",system-ui,sans-serif;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
+#map{position:absolute;inset:0;z-index:0;background:#0a0a0a}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(.55) brightness(.8) contrast(.95)}
+.leaflet-top.leaflet-right{margin-top:calc(env(safe-area-inset-top,0px) + 96px)}
+.leaflet-control-attribution{background:rgba(0,0,0,.4)!important;color:#8e8e93!important;font-size:9px}.leaflet-control-attribution a{color:#8e8e93!important}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);border:1px solid var(--br);border-radius:26px}
+#hd,#panel{position:absolute;left:0;right:0;z-index:500;pointer-events:none}
+#hd{top:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 0}
+#hd .glass{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:12px 18px 12px 12px}
+#av{width:60px;height:60px;flex:none;border-radius:18px;background:var(--fill);overflow:hidden;display:grid;place-items:center;color:var(--mut);font-size:26px;font-weight:300}
+#av img{width:100%;height:100%;object-fit:cover;display:none}
+#who{flex:1;min-width:0}
+.brand{font-size:12px;color:var(--mut);font-weight:600;letter-spacing:-.01em}
+#vname{font-size:17px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.chip{font-size:11.5px;padding:2px 8px;border-radius:99px;background:var(--fill);color:var(--mut)}
+.chip.on{color:var(--ok);background:rgba(48,209,88,.15)}.chip.bad{color:var(--bad);background:rgba(255,69,58,.16)}
+#spd{font-size:52px;font-weight:300;letter-spacing:-.04em;line-height:1;text-align:right;font-variant-numeric:tabular-nums}
+#spd small{display:block;font-size:12px;font-weight:500;color:var(--mut);letter-spacing:0;margin-top:2px}
+#panel{bottom:0;padding:0 12px calc(8px + env(safe-area-inset-bottom,0px))}
+.sec{display:none;pointer-events:auto;margin-bottom:8px;padding:16px;max-height:42vh;overflow:auto}
+.sec.act{display:block}
+#tabs{pointer-events:auto;display:flex;padding:12px 6px 10px}
+#tabs button{flex:1;background:none;border:0;color:var(--tx);display:flex;flex-direction:column;align-items:center;gap:6px;font-family:inherit;font-size:11.5px;font-weight:500}
+#tabs i{width:50px;height:50px;border-radius:50%;background:var(--fill);display:grid;place-items:center;transition:background .2s}
+#tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tabs button.act i{background:#fff;color:#000}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}.row:last-child{margin-bottom:0}
+.row>label.t{flex:1 1 100%;color:var(--mut);font-size:13px}
+.b{display:inline-flex;justify-content:center;align-items:center;flex:1;border:0;border-radius:99px;padding:13px 14px;background:var(--fill);color:#fff;font-size:15px;font-weight:600;font-family:inherit}
+.b.pri{background:#fff;color:#000}.b.bad{background:rgba(255,69,58,.18);color:var(--bad)}
+select,input{border:0;border-radius:14px;background:var(--fill);color:#fff;padding:12px 14px;font-size:16px;font-family:inherit}
+input{flex:1;min-width:0}input[type=range]{padding:0;width:100%;accent-color:#fff}
+.note{font-size:13px;color:var(--mut)}
+#toast{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:9999;padding:14px 16px;font-weight:600;color:#fff;background:rgba(60,18,16,.9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--bad);border-radius:22px;transform:translateY(-160%);transition:transform .3s}
+#toast.show{transform:none}#toast.info{background:rgba(14,48,28,.9);border-color:var(--ok)}
+#log{font-size:12.5px;color:var(--mut);max-height:90px;overflow:auto}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<div id="map"></div>
+
+<div id="hd"><div class="glass">
+  <label id="av" for="file"><img id="avImg" alt=""><span id="avPh">+</span></label>
+  <div id="who"><div class="brand">lex</div><div id="vname">Mi vehículo</div><div id="chips"></div></div>
+  <div id="spd">0<small>km/h</small></div>
+</div></div>
+<input type="file" id="file" accept="image/*" hidden>
+
+<div id="panel">
+  <div class="sec glass" id="park">
+    <div class="row"><label class="t">Radio permitido antes de alertar</label>
+      <select id="rad"><option>20</option><option selected>30</option><option>50</option><option>100</option></select>
+      <button class="b pri" id="bPark">Estacionar aquí</button></div>
+    <div class="note" id="parkInfo"></div>
+  </div>
+
+  <div class="sec glass" id="route">
+    <div class="row">
+      <button class="b" id="bDraw">Trazar</button>
+      <button class="b" id="bRec">Grabar con GPS</button>
+      <button class="b" id="bClr">Borrar</button>
+    </div>
+    <div class="row"><label class="t">Distancia máxima fuera de la ruta</label>
+      <select id="tol"><option>30</option><option selected>50</option><option>100</option><option>200</option></select>
+      <button class="b pri" id="bLock">Bloquear ruta</button></div>
+    <div class="note" id="routeInfo"></div>
+  </div>
+
+  <div class="sec glass" id="speed">
+    <div class="row"><label class="t">Límite de velocidad (km/h)</label>
+      <input id="lim" type="number" inputmode="numeric" min="10" max="250" placeholder="Ej. 60">
+      <button class="b pri" id="bLim">Activar límite</button></div>
+    <div class="row" id="simRow"><label class="t">Velocidad simulada: <b id="simV">0</b> km/h</label>
+      <input type="range" id="sim" min="0" max="140" value="0"></div>
+  </div>
+
+  <div class="sec glass" id="set">
+    <div class="row"><label class="t">Mi vehículo</label>
+      <input id="vn" placeholder="Nombre (Pulsar N250, Civic…)" maxlength="28">
+      <label class="b" for="file">Foto</label></div>
+    <div class="row"><label class="t">Fuente de ubicación</label>
+      <select id="src" style="flex:1"><option value="sim">Simulador (toca el mapa)</option><option value="gps">GPS del iPhone</option></select></div>
+    <div class="row"><button class="b" id="bNotif">Activar notificaciones</button><button class="b" id="bTest">Probar alerta</button></div>
+    <div class="row"><label class="t">Telegram (opcional): token del bot y chat id</label>
+      <input id="tgT" placeholder="Token del bot" autocapitalize="off" autocomplete="off">
+      <input id="tgC" placeholder="Chat id" inputmode="numeric" autocomplete="off"></div>
+    <div id="log"></div>
+  </div>
+
+  <div id="tabs" class="glass">
+    <button data-t="park"><i><svg viewBox="0 0 24 24"><path d="M9 18V6h4.5a3.5 3.5 0 010 7H9"/></svg></i>Estacionar</button>
+    <button data-t="route"><i><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h5a3 3 0 000-6h-2a3 3 0 010-6h5"/></svg></i>Ruta</button>
+    <button data-t="speed"><i><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 1116 0"/><path d="M12 17l4-5"/></svg></i>Velocidad</button>
+    <button data-t="set"><i><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg></i>Ajustes</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const $=s=>document.querySelector(s), R=6371000, rad=Math.PI/180;
+const S={pos:null,v:0,prev:null,parked:null,route:[],locked:false,limit:null,radius:30,tol:50,mode:'sim',draw:false,rec:false,off:false,last:{},tgT:'',tgC:'',photo:'',name:''};
+const KEYS=['parked','route','locked','limit','radius','tol','tgT','tgC','photo','name'];
+try{Object.assign(S,JSON.parse(localStorage.getItem('lex')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('lex',JSON.stringify(Object.fromEntries(KEYS.map(k=>[k,S[k]]))))}catch(e){toast('No se pudo guardar (poco espacio)',true)}};
+
+/* geometría */
+const dist=(a,b)=>Math.hypot((b[1]-a[1])*rad*Math.cos((a[0]+b[0])/2*rad),(b[0]-a[0])*rad)*R;
+function dSeg(p,a,b){const k=Math.cos(p[0]*rad),f=q=>[(q[1]-p[1])*rad*k*R,(q[0]-p[0])*rad*R];
+  const A=f(a),B=f(b),dx=B[0]-A[0],dy=B[1]-A[1],l=dx*dx+dy*dy;
+  const t=l?Math.max(0,Math.min(1,-(A[0]*dx+A[1]*dy)/l)):0;return Math.hypot(A[0]+t*dx,A[1]+t*dy)}
+const dRoute=p=>S.route.length<2?Infinity:Math.min(...S.route.slice(1).map((q,i)=>dSeg(p,S.route[i],q)));
+
+/* mapa */
+const map=L.map('map',{zoomControl:false,attributionControl:false}).setView(S.parked||S.route[0]||[19.7137,-98.9697],15);
+L.control.attribution({position:'topright',prefix:false}).addTo(map);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const moto=L.circleMarker([0,0],{radius:9,color:'#fff',weight:3,fillColor:'#0a84ff',fillOpacity:1});
+const parkC=L.circle([0,0],{color:'#ff9f0a',fillOpacity:.14,weight:2});
+const routeL=L.polyline([],{color:'#0a84ff',weight:5,opacity:.95,lineCap:'round'}).addTo(map);
+map.on('click',e=>{const p=[e.latlng.lat,e.latlng.lng];
+  if(S.draw){S.route.push(p);save();paint();return}
+  if(S.mode==='sim')fix(p,+$('#sim').value)});
+
+/* alertas */
+let ac;const beep=()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  [0,.25].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.25;
+    o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.18)})}catch(e){}};
+let tt;function toast(t,info){const el=$('#toast');el.textContent=t;el.className='show'+(info?' info':'');clearTimeout(tt);tt=setTimeout(()=>el.className='',7000)}
+function log(t){const d=document.createElement('div');d.textContent=new Date().toLocaleTimeString('es-MX')+'  '+t;$('#log').prepend(d)}
+function push(t){if('Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker)
+  navigator.serviceWorker.ready.then(r=>r.showNotification('lex',{body:t,tag:'lex'+Date.now()})).catch(()=>{})}
+function tg(t){if(!S.tgT||!S.tgC)return;
+  fetch('https://api.telegram.org/bot'+S.tgT+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:S.tgC,text:'lex: '+t})}).catch(()=>{})}
+function alerta(k,t,cd=60000,info=false){const n=Date.now();if(S.last[k]&&n-S.last[k]<cd)return;S.last[k]=n;
+  toast(t,info);if(!info)beep();log(t);push(t);tg(t)}
+
+/* lógica principal */
+function fix(p,v){
+  S.pos=p;S.v=v;moto.setLatLng(p);if(!map.hasLayer(moto))moto.addTo(map);
+  if(S.rec&&(!S.route.length||dist(S.route[S.route.length-1],p)>20)){S.route.push(p);save()}
+  if(S.parked){const d=dist(p,S.parked);if(d>S.radius)alerta('park','Tu moto se movió '+Math.round(d)+' m del lugar donde la estacionaste')}
+  if(S.locked&&S.route.length>1){const d=dRoute(p);
+    if(d>S.tol){S.off=true;alerta('route','Saliste de la ruta: estás a '+Math.round(d)+' m')}
+    else if(S.off){S.off=false;alerta('back','Volviste a la ruta',0,true)}}
+  if(S.limit&&v>S.limit)alerta('speed','Superaste el límite: '+Math.round(v)+' km/h (límite '+S.limit+')',30000);
+  if(S.mode==='gps'||!S.followed){map.setView(p,Math.max(map.getZoom(),16));S.followed=1}
+  paint();
+}
+function paint(){
+  $('#spd').innerHTML=Math.round(S.v)+'<small>km/h</small>';
+  if(S.parked){parkC.setLatLng(S.parked).setRadius(S.radius);if(!map.hasLayer(parkC))parkC.addTo(map)}else map.removeLayer(parkC);
+  routeL.setLatLngs(S.route);routeL.setStyle({color:S.locked?(S.off?'#ff453a':'#30d158'):'#0a84ff'});
+  const c=[];
+  if(S.parked)c.push(['Estacionada','on']);
+  if(S.locked)c.push([S.off?'Fuera de ruta':'Ruta bloqueada',S.off?'bad':'on']);
+  if(S.limit)c.push(['Límite '+S.limit,S.v>S.limit?'bad':'on']);
+  if(!c.length)c.push(['Sin protección','']);
+  $('#chips').innerHTML=c.map(x=>'<span class="chip '+x[1]+'">'+x[0]+'</span>').join('');
+  $('#vname').textContent=S.name||'Mi vehículo';
+  const im=$('#avImg');if(S.photo){im.src=S.photo;im.style.display='block';$('#avPh').style.display='none'}else{im.style.display='none';$('#avPh').style.display=''}
+  $('#bPark').textContent=S.parked?'Quitar bloqueo':'Estacionar aquí';
+  $('#bLock').textContent=S.locked?'Desbloquear ruta':'Bloquear ruta';
+  $('#bLim').textContent=S.limit?'Desactivar límite':'Activar límite';
+  $('#bDraw').classList.toggle('pri',S.draw);$('#bRec').classList.toggle('pri',S.rec);
+  $('#bDraw').textContent=S.draw?'Terminar':'Trazar';
+  $('#bRec').textContent=S.rec?'Detener':'Grabar con GPS';
+  $('#routeInfo').textContent=S.route.length+' puntos'+(S.draw?'. Toca el mapa para añadir más.':S.route.length<2?'. Marca al menos 2 con Trazar.':'.');
+  $('#parkInfo').textContent=S.parked&&S.pos?'Estacionada. Distancia actual: '+Math.round(dist(S.pos,S.parked))+' m.':'Bloquea la ubicación actual. Si la moto se mueve más del radio, recibes una alerta.';
+  $('#simRow').style.display=S.mode==='sim'?'flex':'none';
+}
+
+/* foto del vehículo */
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,480/Math.max(im.width,im.height)),c=document.createElement('canvas');
+    c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    S.photo=c.toDataURL('image/jpeg',.82);save();paint()};
+    im.onerror=()=>toast('No se pudo leer esa foto. Prueba con otra.',true);im.src=r.result};
+  r.readAsDataURL(f);e.target.value=''};
+$('#vn').value=S.name;$('#vn').oninput=e=>{S.name=e.target.value;save();$('#vname').textContent=S.name||'Mi vehículo'};
+
+/* controles */
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  const was=b.classList.contains('act');
+  document.querySelectorAll('#tabs button,.sec').forEach(x=>x.classList.remove('act'));
+  if(!was){b.classList.add('act');$('#'+b.dataset.t).classList.add('act')}});
+$('#bPark').onclick=()=>{if(S.parked)S.parked=null;else if(S.pos)S.parked=S.pos;else return toast('Aún no hay ubicación. Toca el mapa o inicia el GPS.',true);
+  S.last.park=0;save();paint();wake()};
+$('#rad').value=S.radius;$('#rad').onchange=e=>{S.radius=+e.target.value;save();paint()};
+$('#tol').value=S.tol;$('#tol').onchange=e=>{S.tol=+e.target.value;save()};
+$('#bDraw').onclick=()=>{S.draw=!S.draw;if(S.draw)S.rec=false;paint()};
+$('#bRec').onclick=()=>{S.rec=!S.rec;if(S.rec)S.draw=false;paint()};
+$('#bClr').onclick=()=>{S.route=[];S.locked=false;S.off=false;save();paint()};
+$('#bLock').onclick=()=>{if(!S.locked&&S.route.length<2)return toast('Marca al menos 2 puntos de la ruta',true);
+  S.locked=!S.locked;S.off=false;S.draw=S.rec=false;save();paint();wake()};
+$('#lim').value=S.limit||'';
+$('#bLim').onclick=()=>{if(S.limit)S.limit=null;else{const v=+$('#lim').value;if(!(v>=10))return toast('Escribe un límite en km/h',true);S.limit=v}
+  save();paint();wake()};
+$('#sim').oninput=e=>{$('#simV').textContent=e.target.value;if(S.pos&&S.mode==='sim')fix(S.pos,+e.target.value)};
+$('#bTest').onclick=()=>{beep();alerta('test','Alerta de prueba: todo funciona',0)};
+$('#bNotif').onclick=async()=>{
+  if(!('Notification' in window))return toast('Abre lex desde el ícono de pantalla de inicio para activar notificaciones',true);
+  const r=await Notification.requestPermission();toast(r==='granted'?'Notificaciones activadas':'Notificaciones no permitidas',true)};
+$('#tgT').value=S.tgT;$('#tgC').value=S.tgC;
+$('#tgT').onchange=e=>{S.tgT=e.target.value.trim();save()};$('#tgC').onchange=e=>{S.tgC=e.target.value.trim();save()};
+
+/* GPS real */
+let wid;
+$('#src').onchange=e=>{S.mode=e.target.value;if(wid!=null){navigator.geolocation.clearWatch(wid);wid=null}
+  if(S.mode==='gps'){
+    if(!navigator.geolocation)return toast('Este navegador no tiene GPS',true);
+    wid=navigator.geolocation.watchPosition(g=>{const c=g.coords,p=[c.latitude,c.longitude];if(c.accuracy>60)return;
+      const v=c.speed!=null&&c.speed>=0?c.speed*3.6:(S.prev?dist(S.prev.p,p)/Math.max(1,(g.timestamp-S.prev.t)/1000)*3.6:0);
+      S.prev={p,t:g.timestamp};fix(p,v)},
+      ()=>toast('No se pudo leer el GPS: permite la ubicación en Ajustes de Safari',true),{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+    wake()}
+  paint()};
+let wl;async function wake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.onrelease=()=>wl=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(S.parked||S.locked||S.limit))wake()});
+
+/* PWA: ícono generado */
+(function(){const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');
+  x.fillStyle='#000';x.fillRect(0,0,180,180);x.fillStyle='#fff';x.font='300 120px -apple-system,sans-serif';x.textAlign='center';x.fillText('l',90,128);
+  x.fillStyle='#0a84ff';x.beginPath();x.arc(124,128,9,0,7);x.fill();
+  const l=document.createElement('link');l.rel='apple-touch-icon';l.href=c.toDataURL();document.head.appendChild(l)})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+if(S.parked||S.route.length)S.pos=S.parked||S.route[0];
+paint();
+</script>
+</body>
+</html>
