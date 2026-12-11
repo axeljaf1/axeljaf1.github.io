@@ -185,8 +185,8 @@ const dRoute=p=>S.route.length<2?Infinity:Math.min(...S.route.slice(1).map((q,i)
 const map=L.map('map',{zoomControl:false,attributionControl:false}).setView(S.parked||S.route[0]||[19.7137,-98.9697],15);
 L.control.attribution({position:'topright',prefix:false}).addTo(map);
 const TP=[
- ['https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:20,attribution:'© OpenStreetMap © CARTO'},0],
  ['https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'},1],
+ ['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:16,maxZoom:19,attribution:'© Esri'},0],
  ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:19,attribution:'© Esri'},0]];
 let ti=-1,tiles,te=0,tok=0,tmr;
 function useTiles(i){if(tiles)map.removeLayer(tiles);ti=i;te=0;tok=0;const t=TP[i];
