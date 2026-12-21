@@ -360,6 +360,31 @@ renderAlerts();stats();sync();
 
 new ResizeObserver(()=>map.invalidateSize()).observe($('#map'));addEventListener('load',()=>{map.invalidateSize();setTimeout(()=>map.invalidateSize(),800)});
 </script>
+<details id="gpsbox" class="glass" style="display:none;position:fixed;z-index:600;left:12px;right:60px;top:calc(env(safe-area-inset-top,0px) + 108px);padding:10px 14px;border-radius:18px;font-size:13px">
+  <summary id="gpsest">Buscando servidor…</summary>
+  <pre id="gpsev" style="max-height:30vh;overflow:auto;white-space:pre-wrap;word-break:break-all;font-size:10px"></pre>
+</details>
+<script>
+(()=>{
+  const q=new URLSearchParams(location.search), api=q.get('api'), k=q.get('k');
+  if(!api||!k||window.Lex) return;
+  if(wid!=null){navigator.geolocation.clearWatch(wid);wid=null}
+  S.pos=null; S.acc=0; let visto=0;
+  $('#gpsbox').style.display='block';
+  const leer=async()=>{
+    try{
+      const r=await fetch(api.replace(/\/$/,'')+'/ultima?k='+encodeURIComponent(k),{cache:'no-store'});
+      if(!r.ok) throw 0;
+      const d=await r.json(), p=d.pos;
+      $('#gpsest').textContent=(d.conectado?'🟢 Rastreador conectado':'🔴 Rastreador desconectado')
+        +(d.hace!=null?' · hace '+d.hace+' s':'')+(p?'':' · sin posición');
+      $('#gpsev').textContent=d.eventos.join('\n');
+      if(p && p.t!==visto){visto=p.t; window.nativeFix(p.lat,p.lon,p.vel,10)}
+    }catch(e){$('#gpsest').textContent='⚠️ No llego al servidor'}
+    setTimeout(leer,5000);
+  };
+  leer();
+})();
+</script>
 </body>
 </html>
- 
